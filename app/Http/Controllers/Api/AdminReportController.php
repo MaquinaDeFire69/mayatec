@@ -17,13 +17,14 @@ class AdminReportController extends Controller
         $request->validate([
             'status' => ['nullable', 'in:pendiente,aprobado,rechazado,resuelto'],
             'type' => ['nullable', 'in:bache,desfonde,alcantarilla_sin_tapa,inundacion'],
+            'zone_id' => ['nullable', 'integer'],
         ]);
 
         $q = Report::query()
             ->select('reports.*', DB::raw('ST_Y(location::geometry) AS lat'), DB::raw('ST_X(location::geometry) AS lng'))
             ->with(['media', 'zone:id,name']);
 
-        foreach (['status', 'type'] as $f) {
+        foreach (['status', 'type', 'zone_id'] as $f) {
             if ($request->filled($f)) {
                 $q->where($f, $request->input($f));
             }
@@ -39,6 +40,8 @@ class AdminReportController extends Controller
                 'severity' => $r->severity,
                 'ai_severity' => $r->ai_severity,
                 'zone' => $r->zone?->name,
+                'road' => $r->road,
+                'neighborhood' => $r->neighborhood,
                 'lat' => (float) $r->lat,
                 'lng' => (float) $r->lng,
                 'comment' => $r->comment,

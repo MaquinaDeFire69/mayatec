@@ -19,6 +19,7 @@
         <input type="radio" name="r" id="r3" value="1000"><label for="r3">1 km</label>
       </div>
       <div style="font-size:13px;color:var(--muted);margin-top:8px">Punto: <b id="coords">sin marcar</b></div>
+      <div id="place" style="font-size:14px;margin-top:6px"></div>
     </div>
     <label>Avisarme cuando haya</label>
     <div class="chips">
@@ -48,6 +49,7 @@ const radius = () => +document.querySelector('input[name=r]:checked').value;
 function drawCircle() { if (circle) circle.setRadius(radius()); }
 function setPoint(a, b) {
   lat = a; lng = b; coords.textContent = a.toFixed(5) + ', ' + b.toFixed(5);
+  lookup(a, b);
   if (marker) { marker.setLatLng([a, b]); circle.setLatLng([a, b]); }
   else {
     marker = L.marker([a, b], {draggable:true}).addTo(map);
@@ -55,6 +57,19 @@ function setPoint(a, b) {
     marker.on('drag', () => circle.setLatLng(marker.getLatLng()));
     marker.on('dragend', () => { const p = marker.getLatLng(); setPoint(p.lat, p.lng); });
   }
+}
+let tm = null;
+function lookup(a, b) {
+  clearTimeout(tm);
+  place.textContent = 'Buscando dirección...';
+  tm = setTimeout(async () => {
+    try {
+      const g = await api(`geocode/reverse?lat=${a}&lng=${b}`);
+      place.innerHTML = g.label
+        ? '<b>' + esc(g.label) + '</b>' + (g.zone ? '<br>Colonia detectada: ' + esc(g.zone.name) : '')
+        : 'No se pudo identificar la dirección.';
+    } catch (e) { place.textContent = 'No se pudo identificar la dirección.'; }
+  }, 600);
 }
 map.on('click', e => { if (mode() === 'punto') setPoint(e.latlng.lat, e.latlng.lng); });
 document.querySelectorAll('input[name=mode]').forEach(i => i.onchange = () => {

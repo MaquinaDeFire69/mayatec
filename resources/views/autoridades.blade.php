@@ -9,6 +9,7 @@
   <div style="display:flex;gap:12px;margin:14px 0;flex-wrap:wrap">
     <select id="fStatus" style="width:200px"><option value="">Todos los estados</option><option value="pendiente" selected>Pendientes</option><option value="aprobado">Aprobados</option><option value="rechazado">Rechazados</option></select>
     <select id="fType" style="width:220px"><option value="">Todos los tipos</option><option value="bache">Baches</option><option value="desfonde">Desfondes</option><option value="alcantarilla_sin_tapa">Alcantarillas sin tapa</option><option value="inundacion">Inundación</option></select>
+    <select id="fZone" style="width:220px"><option value="">Todas las zonas</option></select>
   </div>
   <div id="out"></div>
   <div class="card" style="overflow:auto">
@@ -27,6 +28,7 @@ async function load() {
   const p = new URLSearchParams();
   if (fStatus.value) p.set('status', fStatus.value);
   if (fType.value) p.set('type', fType.value);
+  if (fZone.value) p.set('zone_id', fZone.value);
   try { data = await api('admin/reports?' + p); out.innerHTML = ''; draw(); }
   catch (e) { showMsg(out, e.status === 403 ? 'Tu usuario no tiene permiso para ver esta página.' : e.message, false); }
 }
@@ -43,7 +45,7 @@ function draw() {
     return `<tr>
       <td>${r.thumb_url ? `<img src="${esc(r.thumb_url)}" style="width:64px;height:48px;object-fit:cover;border-radius:6px">` : ''}</td>
       <td>${esc(TYPES[r.type])}<div style="font-size:12px;color:var(--muted)">${esc(r.comment || '')}</div></td>
-      <td>${esc(r.zone || '-')}<div style="font-size:12px;color:var(--muted)">${r.lat.toFixed(4)}, ${r.lng.toFixed(4)}</div></td>
+      <td>${esc(r.neighborhood || r.zone || '-')}<div style="font-size:12px;color:var(--muted)">${esc(r.road || '')} ${r.lat.toFixed(4)}, ${r.lng.toFixed(4)}</div></td>
       <td>${sev ? `<span class="badge ${esc(sev)}">${esc(SEVNAME[sev])}</span>` : '-'}</td>
       <td><span class="badge ${esc(r.status)}">${esc(r.status)}</span></td>
       <td style="white-space:nowrap">${new Date(r.created_at).toLocaleString('es-MX')}</td>
@@ -59,11 +61,15 @@ window.review = async (id, action) => {
   catch (e) { showMsg(out, e.message, false); }
 };
 csv.onclick = () => {
-  const head = ['id','tipo','estado','severidad','zona','lat','lng','comentario','fecha'];
-  const lines = data.map(r => [r.id, r.type, r.status, r.severity || r.ai_severity || '', r.zone || '', r.lat, r.lng, (r.comment || '').replace(/"/g, '""'), r.created_at].map(v => `"${v}"`).join(','));
+  const head = ['id','tipo','estado','severidad','zona','calle','lat','lng','comentario','fecha'];
+  const lines = data.map(r => [r.id, r.type, r.status, r.severity || r.ai_severity || '', r.neighborhood || r.zone || '', r.road || '', r.lat, r.lng, (r.comment || '').replace(/"/g, '""'), r.created_at].map(v => `"${v}"`).join(','));
   const blob = new Blob(['\ufeff' + [head.join(','), ...lines].join('\n')], {type:'text/csv;charset=utf-8'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'reportes.csv'; a.click();
 };
-fStatus.onchange = load; fType.onchange = load; load();
+fStatus.onchange = load; fType.onchange = load; fZone.onchange = load;
+(async () => {
+  try { (await api('zones')).forEach(z => fZone.add(new Option(z.name, z.id))); } catch (e) {}
+  load();
+})();
 </script>
 @endpush

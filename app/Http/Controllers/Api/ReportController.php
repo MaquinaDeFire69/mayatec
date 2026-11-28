@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Jobs\ClassifyReportSeverity;
+use App\Jobs\GeocodeReport;
 use App\Models\Report;
 use App\Services\ZoneResolver;
 use Illuminate\Http\Request;
@@ -85,6 +86,7 @@ class ReportController extends Controller
         Report::find($id)->addMediaFromRequest('photo')->toMediaCollection('photos');
 
         ClassifyReportSeverity::dispatch($id);
+        GeocodeReport::dispatch($id);
 
         $report = $this->baseQuery()->with('media')->find($id);
 
@@ -151,6 +153,8 @@ class ReportController extends Controller
             'address' => $r->address_text,
             'comment' => $r->comment,
             'zone_id' => $r->zone_id,
+            'road' => $r->road,
+            'neighborhood' => $r->neighborhood,
             'photo_url' => $photo?->getUrl(),
             'thumb_url' => $photo && $photo->hasGeneratedConversion('thumb') ? $photo->getUrl('thumb') : null,
             'created_at' => $r->created_at,

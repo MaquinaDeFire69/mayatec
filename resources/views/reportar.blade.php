@@ -20,6 +20,7 @@
     <label>Dirección o referencia (opcional)</label>
     <input id="address" maxlength="255">
     <div style="font-size:13px;color:var(--muted);margin-top:10px">Ubicación: <b id="coords">sin marcar</b></div>
+    <div id="place" style="font-size:14px;margin-top:6px"></div>
     <button class="btn" id="send" type="button" style="width:100%;margin-top:14px;padding:14px">Enviar reporte</button>
     <div id="out"></div>
   </div>
@@ -42,7 +43,23 @@ function setPoint(a, b) {
   if (marker) marker.setLatLng([a, b]);
   else { marker = L.marker([a, b], {draggable:true}).addTo(map); marker.on('dragend', () => { const p = marker.getLatLng(); setPoint(p.lat, p.lng); }); }
   coords.textContent = a.toFixed(5) + ', ' + b.toFixed(5);
+  lookup(a, b);
 }
+let tm = null;
+function lookup(a, b) {
+  clearTimeout(tm);
+  place.textContent = 'Buscando dirección...';
+  tm = setTimeout(async () => {
+    try {
+      const g = await api(`geocode/reverse?lat=${a}&lng=${b}`);
+      place.innerHTML = g.label
+        ? '<b>' + esc(g.label) + '</b>' + (g.zone ? ' · Zona: ' + esc(g.zone.name) : '')
+        : 'No se pudo identificar la dirección.';
+      if (!address.dataset.touched && g.label) address.value = g.label;
+    } catch (e) { place.textContent = 'No se pudo identificar la dirección.'; }
+  }, 600);
+}
+address.oninput = () => { address.dataset.touched = '1'; };
 map.on('click', e => setPoint(e.latlng.lat, e.latlng.lng));
 gps.onclick = () => navigator.geolocation
   ? navigator.geolocation.getCurrentPosition(p => { setPoint(p.coords.latitude, p.coords.longitude); map.setView([p.coords.latitude, p.coords.longitude], 17); }, () => showMsg(out, 'No se pudo obtener tu ubicación.', false))
