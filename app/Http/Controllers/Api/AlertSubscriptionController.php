@@ -33,6 +33,9 @@ class AlertSubscriptionController extends Controller
             'notify_sinkholes' => ['nullable', 'boolean'],
             'channel' => ['nullable', 'in:whatsapp,push'],
             'phone' => ['required', 'string', 'max:20'],
+            'consent' => ['accepted'],
+        ], [
+            'consent.accepted' => 'Debes aceptar recibir alertas por WhatsApp.',
         ]);
 
         $isPoint = $data['mode'] === 'punto';
@@ -52,6 +55,12 @@ class AlertSubscriptionController extends Controller
             'active' => true,
             'created_at' => now(),
             'updated_at' => now(),
+        ]);
+
+        // Guarda el consentimiento y el número del usuario.
+        DB::table('users')->where('id', $request->user()->id)->update([
+            'phone' => $data['phone'],
+            'whatsapp_opt_in' => true,
         ]);
 
         return response()->json(['id' => $id], 201);

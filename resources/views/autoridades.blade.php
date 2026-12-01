@@ -18,6 +18,13 @@
       <tbody id="rows"></tbody>
     </table>
   </div>
+  <div class="card" style="overflow:auto;margin-top:16px">
+    <b>Alertas enviadas por WhatsApp</b>
+    <table>
+      <thead><tr><th>#</th><th>Alerta</th><th>Zona</th><th>Destinatarios</th><th>Enviados</th><th>Entregados</th><th>Fallidos</th><th>Fecha</th></tr></thead>
+      <tbody id="alertRows"></tbody>
+    </table>
+  </div>
 </div>
 @endsection
 @push('scripts')
@@ -29,7 +36,7 @@ async function load() {
   if (fStatus.value) p.set('status', fStatus.value);
   if (fType.value) p.set('type', fType.value);
   if (fZone.value) p.set('zone_id', fZone.value);
-  try { data = await api('admin/reports?' + p); out.innerHTML = ''; draw(); }
+  try { data = await api('admin/reports?' + p); out.innerHTML = ''; draw(); loadAlerts(); }
   catch (e) { showMsg(out, e.status === 403 ? 'Tu usuario no tiene permiso para ver esta página.' : e.message, false); }
 }
 function draw() {
@@ -52,12 +59,19 @@ function draw() {
       <td style="white-space:nowrap">${actions}</td></tr>`;
   }).join('') || '<tr><td colspan="7" style="color:var(--muted)">Sin reportes.</td></tr>';
 }
+async function loadAlerts() {
+  try {
+    const a = await api('admin/alerts');
+    alertRows.innerHTML = a.map(x => `<tr><td>#${x.id}</td><td>${esc(x.title)}</td><td>${esc(x.zone_name || '-')}</td><td>${x.total}</td><td>${x.enviados}</td><td>${x.entregados}</td><td>${x.fallidos}</td><td style="white-space:nowrap">${new Date(x.created_at).toLocaleString('es-MX')}</td></tr>`).join('')
+      || '<tr><td colspan="8" style="color:var(--muted)">Aún no se han enviado alertas.</td></tr>';
+  } catch (e) {}
+}
 window.review = async (id, action) => {
   const body = { action };
   const sev = document.getElementById('s' + id)?.value;
   if (sev) body.severity = sev;
   if (action === 'reject') { const why = prompt('Motivo del rechazo:'); if (!why) return; body.rejection_reason = why; }
-  try { await api('reports/' + id + '/review', {method:'PATCH', body}); load(); }
+  try { await api('reports/' + id + '/review', {method:'PATCH', body}); load(); setTimeout(loadAlerts, 5000); }
   catch (e) { showMsg(out, e.message, false); }
 };
 csv.onclick = () => {

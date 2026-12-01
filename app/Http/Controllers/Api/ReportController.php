@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Jobs\ClassifyReportSeverity;
+use App\Jobs\DispatchReportAlerts;
 use App\Jobs\GeocodeReport;
 use App\Models\Report;
 use App\Services\ZoneResolver;
@@ -110,7 +111,6 @@ class ReportController extends Controller
                 'severity' => $data['severity'] ?? $report->ai_severity ?? 'ambar',
                 'rejection_reason' => null,
             ]);
-            // TODO: aquí se dispararán las alertas a las suscripciones cercanas.
         } else {
             $report->forceFill([
                 'status' => 'rechazado',
@@ -122,6 +122,10 @@ class ReportController extends Controller
             'validated_by' => $request->user()->id,
             'validated_at' => now(),
         ])->save();
+
+        if ($data['action'] === 'approve') {
+            DispatchReportAlerts::dispatch($report->id);
+        }
 
         return response()->json([
             'id' => $report->id,

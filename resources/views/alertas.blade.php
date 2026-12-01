@@ -28,6 +28,7 @@
     </div>
     <label>Número de WhatsApp</label>
     <input id="phone" placeholder="Ej. 9831234567">
+    <label style="display:flex;gap:8px;align-items:flex-start;color:var(--ink);margin-top:12px"><input type="checkbox" id="consent" style="width:auto;margin-top:3px"><span>Acepto recibir alertas de Chaac-Net por WhatsApp. Puedo dejar de recibirlas respondiendo BAJA.</span></label>
     <button class="btn green" id="save" type="button" style="width:100%;margin-top:14px;padding:14px">Activar alertas en WhatsApp</button>
     <div id="out"></div>
     <h3 style="margin:22px 0 6px">Mis alertas</h3>
@@ -90,7 +91,7 @@ async function mine() {
 window.del = async id => { await api('subscriptions/' + id, {method:'DELETE'}); mine(); };
 save.onclick = async () => {
   if (!requireLogin()) return;
-  const body = { mode: mode(), phone: phone.value, notify_flooding: nf.checked, notify_sinkholes: ns.checked, channel: 'whatsapp' };
+  const body = { mode: mode(), phone: phone.value, notify_flooding: nf.checked, notify_sinkholes: ns.checked, channel: 'whatsapp', consent: consent.checked };
   if (mode() === 'colonia') body.zone_id = zone.value;
   else { if (lat === null) return showMsg(out, 'Marca tu punto en el mapa.', false); body.lat = lat; body.lng = lng; body.radius_m = radius(); }
   try { await api('subscriptions', {method:'POST', body}); showMsg(out, 'Alertas activadas.', true); mine(); }
