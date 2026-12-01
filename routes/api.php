@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\PanelController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\ReverseGeocodeController;
+use App\Http\Controllers\Api\RouteController;
 use App\Http\Controllers\Api\ZoneController;
 use App\Http\Controllers\Api\WhatsAppWebhookController;
 use App\Http\Controllers\Api\ZoneStatusController;
@@ -20,6 +21,7 @@ Route::get('reports', [ReportController::class, 'index']);
 Route::get('zones', [ZoneController::class, 'index']);
 Route::get('zones/status', ZoneStatusController::class);
 Route::get('geocode/reverse', ReverseGeocodeController::class)->middleware('throttle:30,1');
+Route::post('routes/safe', [RouteController::class, 'safe'])->middleware('throttle:20,1');
 
 // Webhook de WhatsApp (Meta)
 Route::get('webhooks/whatsapp', [WhatsAppWebhookController::class, 'verify']);

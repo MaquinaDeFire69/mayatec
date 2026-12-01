@@ -45,6 +45,7 @@ td{padding:10px 8px;border-top:1px solid #E1E8EA;vertical-align:middle}
   <div class="brand">Chaac-Net &amp; Vial-Safe</div>
   <nav>
     <a href="/" class="{{ request()->is('/') ? 'active' : '' }}">Mapa</a>
+    <a href="/ruta" class="{{ request()->is('ruta') ? 'active' : '' }}">Ruta segura</a>
     <a href="/reportar" class="{{ request()->is('reportar') ? 'active' : '' }}">Reportar</a>
     <a href="/alertas" class="{{ request()->is('alertas') ? 'active' : '' }}">Alertas</a>
     <a href="/panel" class="{{ request()->is('panel') ? 'active' : '' }}">Panel</a>
